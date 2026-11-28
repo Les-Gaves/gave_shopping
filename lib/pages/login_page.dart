@@ -161,8 +161,8 @@ class _LoginPageState extends State<LoginPage> {
         return 'La popup a été bloquée. Autorisez-la dans votre navigateur.';
       case 'unauthorized-domain':
         return "Ce domaine n'est pas autorisé dans Firebase.";
-      case 'operation-not-al lowed':
-        return "Cette méthode de connexion n'est pas activée dans Firebase.";  
+      case 'operation-not-allowed':
+        return "Cette méthode de connexion n'est pas activée dans Firebase.";
       default:
         return 'Erreur : $code';
     }

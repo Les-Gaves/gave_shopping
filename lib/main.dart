@@ -96,14 +96,16 @@ class _HomePageState extends State<HomePage> {
     // À chaque connexion : synchronise l'utilisateur avec le back
     // (POST /api/users/sync), puis charge son panier.
     // À la déconnexion : vide le panier et les commandes affichés.
-    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
+    _authSub = AuthService.authStateChanges.listen((user) async {
       if (user == null) {
         AuthService.clear();
         CartService.instance.reset();
         OrderService.instance.reset();
       } else {
-        await AuthService.profile();
-        await CartService.instance.load();
+        final profile = await AuthService.profile();
+        if (profile != null) {
+          await CartService.instance.load();
+        }
       }
     });
   }

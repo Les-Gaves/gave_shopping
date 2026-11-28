@@ -7,6 +7,7 @@ import '../pages/add_article_page.dart';
 import '../pages/orders_page.dart';
 import '../services/auth_service.dart';
 import '../services/cart_service.dart';
+import '../services/product_service.dart';
 
 class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
   final String activeCategory;
@@ -151,11 +152,12 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 icon: const Icon(Icons.search, color: AppTheme.riverDark),
                 tooltip: 'Recherche',
-                onPressed: () {
-                  showSearch(
+                onPressed: () async {
+                  final result = await showSearch<String>(
                     context: context,
-                    delegate: _StoreSearchDelegate(onSelectCategory),
+                    delegate: _StoreSearchDelegate(),
                   );
+                  if (result != null) onSearch?.call(result);
                 },
               ),
 
@@ -247,7 +249,7 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _accountButton(BuildContext context, bool isDesktop) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: AuthService.authStateChanges,
       builder: (context, snapshot) {
         final user = snapshot.data;
 
@@ -334,9 +336,6 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _StoreSearchDelegate extends SearchDelegate<String> {
-  final Function(String) onSelectCategory;
-  _StoreSearchDelegate(this.onSelectCategory);
-
   @override
   String get searchFieldLabel => 'Rechercher kayak, raft, gilet...';
 
@@ -360,26 +359,32 @@ class _StoreSearchDelegate extends SearchDelegate<String> {
   }
 
   @override
-  Widget buildResults(BuildContext context) {
-    return Center(
-      child: Text('Recherche : "$query"'),
-    );
-  }
+  Widget buildResults(BuildContext context) => _buildMatches(context);
 
   @override
-  Widget buildSuggestions(BuildContext context) {
-    final suggestions = ['Kayak Creek', 'Raft 6 places', 'Gilet 70N', 'Pagaie carbone', 'Canoë canadien'];
-    final filtered = suggestions.where((s) => s.toLowerCase().contains(query.toLowerCase())).toList();
+  Widget buildSuggestions(BuildContext context) => _buildMatches(context);
+
+  Widget _buildMatches(BuildContext context) {
+    final q = query.trim().toLowerCase();
+    final matches = ProductService.instance.products.where((p) {
+      if (q.isEmpty) return true;
+      return p.name.toLowerCase().contains(q) ||
+          p.description.toLowerCase().contains(q);
+    }).toList();
+
+    if (matches.isEmpty) {
+      return Center(child: Text('Aucun résultat pour "$query"'));
+    }
 
     return ListView.builder(
-      itemCount: filtered.length,
+      itemCount: matches.length,
       itemBuilder: (context, index) {
+        final product = matches[index];
         return ListTile(
           leading: const Icon(Icons.water),
-          title: Text(filtered[index]),
-          onTap: () {
-            close(context, filtered[index]);
-          },
+          title: Text(product.name),
+          trailing: Text('${product.price.toStringAsFixed(0)} €'),
+          onTap: () => close(context, product.name),
         );
       },
     );

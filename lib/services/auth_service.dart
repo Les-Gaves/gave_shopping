@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../utils/json_utils.dart';
 import 'api_client.dart';
@@ -48,7 +49,12 @@ class AuthService {
   static String? _profileUid;
   static Future<AppUser?>? _pending;
 
-  static User? get currentUser => FirebaseAuth.instance.currentUser;
+  static User? get currentUser =>
+      Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
+
+  static Stream<User?> get authStateChanges => Firebase.apps.isEmpty
+      ? Stream<User?>.value(null)
+      : FirebaseAuth.instance.authStateChanges();
 
   /// Jeton à envoyer au back (géré automatiquement par ApiClient).
   static Future<String?> getIdToken() async => currentUser?.getIdToken();
