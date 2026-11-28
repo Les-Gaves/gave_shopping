@@ -28,16 +28,19 @@ class Product {
     required this.stock,
   });
 
-  factory Product.fromJson(Map<String, dynamic> json) => Product(
-        id: json['id'].toString(),
-        name: json['name'] as String? ?? '',
-        category: json['categoryId']?.toString() ?? '',
-        price: toDouble(json['price']),
-        description: json['description'] as String? ?? '',
-        imagePath: json['imagePath'] as String?,
-        imageUrl: defaultImageUrl,
-        stock: toInt(json['stock']),
-      );
+  factory Product.fromJson(Map<String, dynamic> json) {
+    final signedUrl = json['imageUrl'] as String?;
+    return Product(
+      id: json['id'].toString(),
+      name: json['name'] as String? ?? '',
+      category: json['categoryId']?.toString() ?? '',
+      price: toDouble(json['price']),
+      description: json['description'] as String? ?? '',
+      imagePath: json['imagePath'] as String?,
+      imageUrl: (signedUrl != null && signedUrl.isNotEmpty) ? signedUrl : defaultImageUrl,
+      stock: toInt(json['stock']),
+    );
+  }
 
   /// Id numérique attendu par l'API (article_id).
   int get apiId => int.parse(id);

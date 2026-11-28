@@ -65,6 +65,7 @@ class ProductService extends ChangeNotifier {
   }
 
   Future<Product> _withImageUrl(Product product) async {
+    if (product.imageUrl != Product.defaultImageUrl) return product;
     final path = product.imagePath;
     if (path == null || path.isEmpty) return product;
     try {
