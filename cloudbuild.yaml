@@ -46,7 +46,7 @@ steps:
       - '512Mi'
 
 substitutions:
-  _LOCATION: 'europe-west1' # ou 'europe-west9' (Paris)
+  _LOCATION: 'europe-west9'
 
 images:
   - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/gave-repo/frontend:$COMMIT_SHA'
