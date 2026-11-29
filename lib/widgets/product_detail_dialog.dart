@@ -124,54 +124,7 @@ class ProductDetailDialog extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.safetyOrange,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    ),
-                    onPressed: product.stock <= 0
-                        ? null
-                        : () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final navigator = Navigator.of(context);
-
-                            // Le panier est stocké en base : il faut être connecté.
-                            if (FirebaseAuth.instance.currentUser == null) {
-                              navigator.pop();
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('Connectez-vous pour ajouter au panier.'),
-                                ),
-                              );
-                              navigator.push(
-                                MaterialPageRoute(builder: (_) => const LoginPage()),
-                              );
-                              return;
-                            }
-
-                            try {
-                              await CartService.instance.add(product);
-                              navigator.pop();
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text('${product.name} ajouté au panier !'),
-                                  backgroundColor: AppTheme.riverPrimary,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            } on ApiException catch (e) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(e.message),
-                                  backgroundColor: AppTheme.safetyOrange,
-                                ),
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.add_shopping_cart, size: 18),
-                    label: const Text('Ajouter au panier'),
-                  ),
+                  _AddToCartButton(product: product),
                 ],
               ),
             ),
@@ -251,6 +204,77 @@ class ProductDetailDialog extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bouton « Ajouter au panier » : désactivé pendant l'envoi pour éviter
+/// qu'un double clic ajoute l'article deux fois.
+class _AddToCartButton extends StatefulWidget {
+  final Product product;
+
+  const _AddToCartButton({required this.product});
+
+  @override
+  State<_AddToCartButton> createState() => _AddToCartButtonState();
+}
+
+class _AddToCartButtonState extends State<_AddToCartButton> {
+  bool _busy = false;
+
+  Future<void> _add() async {
+    if (_busy) return;
+    final product = widget.product;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    // Le panier est stocké en base : il faut être connecté.
+    if (FirebaseAuth.instance.currentUser == null) {
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Connectez-vous pour ajouter au panier.')),
+      );
+      navigator.push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      await CartService.instance.add(product);
+      navigator.pop();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${product.name} ajouté au panier !'),
+          backgroundColor: AppTheme.riverPrimary,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } on ApiException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AppTheme.safetyOrange),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.safetyOrange,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      ),
+      onPressed: widget.product.stock <= 0 || _busy ? null : _add,
+      icon: _busy
+          ? const SizedBox(
+              height: 18,
+              width: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            )
+          : const Icon(Icons.add_shopping_cart, size: 18),
+      label: const Text('Ajouter au panier'),
     );
   }
 }
