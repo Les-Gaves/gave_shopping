@@ -351,7 +351,8 @@ class _HomePageState extends State<HomePage> {
                         childAspectRatio: crossAxisCount == 1 ? 1.25 : 0.72,
                       ),
                       itemBuilder: (context, index) {
-                        return ProductCard(product: filtered[index]);
+                        final product = filtered[index];
+                        return ProductCard(key: ValueKey(product.id), product: product);
                       },
                     ),
 
