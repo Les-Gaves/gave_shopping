@@ -297,20 +297,7 @@ class CartDialog extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.safetyOrange,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              onPressed: () => _checkout(context, cart),
-              child: const Text(
-                'Commander',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
+          _CheckoutButton(onCheckout: () => _checkout(context, cart)),
         ],
       ),
     );
@@ -418,4 +405,53 @@ class CartDialog extends StatelessWidget {
   }
 
   static String _formatPrice(double value) => '${value.toStringAsFixed(2)} €';
+}
+
+/// Bouton « Commander » : désactivé pendant toute la commande (saisie de
+/// l'adresse + envoi) pour éviter qu'un double clic crée deux commandes.
+class _CheckoutButton extends StatefulWidget {
+  final Future<void> Function() onCheckout;
+
+  const _CheckoutButton({required this.onCheckout});
+
+  @override
+  State<_CheckoutButton> createState() => _CheckoutButtonState();
+}
+
+class _CheckoutButtonState extends State<_CheckoutButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onCheckout();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppTheme.safetyOrange,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+        onPressed: _busy ? null : _run,
+        child: _busy
+            ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : const Text(
+                'Commander',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+      ),
+    );
+  }
 }
