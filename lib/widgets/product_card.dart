@@ -8,6 +8,16 @@ class ProductCard extends StatefulWidget {
 
   const ProductCard({super.key, required this.product});
 
+  static const double imageAspectRatio = 1.35;
+
+  /// Hauteur de la carte pour une largeur donnée : image + bloc d'infos
+  /// (nom sur 2 lignes, disponibilité, prix). Tient compte de la taille
+  /// de texte choisie par l'utilisateur.
+  static double heightFor(BuildContext context, double width) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return width / imageAspectRatio + 24 + 98 * textScale;
+  }
+
   @override
   State<ProductCard> createState() => _ProductCardState();
 }
@@ -54,7 +64,7 @@ class _ProductCardState extends State<ProductCard> {
               Stack(
                 children: [
                   AspectRatio(
-                    aspectRatio: 1.35,
+                    aspectRatio: ProductCard.imageAspectRatio,
                     child: Image.network(
                       product.imageUrl,
                       fit: BoxFit.cover,

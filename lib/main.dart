@@ -340,19 +340,28 @@ class _HomePageState extends State<HomePage> {
                       ),
                     )
                   else
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        crossAxisSpacing: 18,
-                        mainAxisSpacing: 22,
-                        childAspectRatio: crossAxisCount == 1 ? 1.25 : 0.72,
-                      ),
-                      itemBuilder: (context, index) {
-                        final product = filtered[index];
-                        return ProductCard(key: ValueKey(product.id), product: product);
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const spacing = 18.0;
+                        final cardWidth = (constraints.maxWidth - spacing * (crossAxisCount - 1)) /
+                            crossAxisCount;
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: filtered.length,
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: crossAxisCount,
+                            crossAxisSpacing: spacing,
+                            mainAxisSpacing: 22,
+                            // Hauteur calculée d'après le contenu de la carte
+                            // (image + infos) : pas d'espace vide.
+                            mainAxisExtent: ProductCard.heightFor(context, cardWidth),
+                          ),
+                          itemBuilder: (context, index) {
+                            final product = filtered[index];
+                            return ProductCard(key: ValueKey(product.id), product: product);
+                          },
+                        );
                       },
                     ),
 
