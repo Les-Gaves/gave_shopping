@@ -14,6 +14,7 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
   final Function(String) onSelectCategory;
   final VoidCallback onOpenCart;
   final Function(String)? onSearch;
+  final TextEditingController? searchController;
   final List<ProductCategory> categories;
 
   const StoreNavBar({
@@ -23,6 +24,7 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onSelectCategory,
     required this.onOpenCart,
     this.onSearch,
+    this.searchController,
   });
 
   @override
@@ -132,6 +134,7 @@ class StoreNavBar extends StatelessWidget implements PreferredSizeWidget {
                 child: SizedBox(
                   height: 40,
                   child: TextField(
+                    controller: searchController,
                     onChanged: onSearch,
                     decoration: InputDecoration(
                       hintText: 'Rechercher...',

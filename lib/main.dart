@@ -53,6 +53,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   String _selectedCategory = 'tous';
   String _searchQuery = '';
+  // Texte du champ de recherche de la barre de navigation : gardé
+  // synchronisé avec [_searchQuery] pour que l'effacer vide aussi le champ.
+  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _catalogKey = GlobalKey();
   StreamSubscription<User?>? _authSub;
@@ -79,11 +82,19 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _setSearch(String query) {
+    setState(() => _searchQuery = query);
+    if (_searchController.text != query) _searchController.text = query;
+  }
+
+  /// Change de catégorie et efface la recherche en cours.
+  void _filterByCategory(String categoryId) {
+    _setSearch('');
+    setState(() => _selectedCategory = categoryId);
+  }
+
   void _selectCategory(String categoryId) {
-    setState(() {
-      _selectedCategory = categoryId;
-      _searchQuery = '';
-    });
+    _filterByCategory(categoryId);
     _scrollToCatalog();
   }
 
@@ -129,6 +140,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _authSub?.cancel();
     ProductService.instance.removeListener(_onProductsChanged);
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -155,11 +167,8 @@ class _HomePageState extends State<HomePage> {
         activeCategory: _selectedCategory,
         onSelectCategory: _selectCategory,
         onOpenCart: () => CartDialog.show(context),
-        onSearch: (query) {
-          setState(() {
-            _searchQuery = query;
-          });
-        },
+        searchController: _searchController,
+        onSearch: _setSearch,
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
@@ -243,11 +252,7 @@ class _HomePageState extends State<HomePage> {
                   CategoryBar(
                     categories: [ProductCategory.all, ...ProductService.instance.categories],
                     selectedCategory: _selectedCategory,
-                    onSelectCategory: (catId) {
-                      setState(() {
-                        _selectedCategory = catId;
-                      });
-                    },
+                    onSelectCategory: _filterByCategory,
                   ),
 
                   const SizedBox(height: 28),
@@ -267,7 +272,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(width: 10),
                           TextButton(
-                            onPressed: () => setState(() => _searchQuery = ''),
+                            onPressed: () => _setSearch(''),
                             child: const Text('Effacer le filtre'),
                           ),
                         ],
@@ -328,12 +333,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                _selectedCategory = 'tous';
-                                _searchQuery = '';
-                              });
-                            },
+                            onPressed: () => _filterByCategory('tous'),
                             child: const Text('Voir tout le matériel'),
                           ),
                         ],
