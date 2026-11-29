@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
@@ -86,8 +88,11 @@ class CartService extends ChangeNotifier {
   }
 
   /// Transforme le panier en commande, puis recharge le nouveau panier (vide).
+  /// Le back a décrémenté le stock : le catalogue est rafraîchi en
+  /// arrière-plan pour afficher les nouvelles quantités.
   Future<Order> checkout({required String shippingAddress}) async {
     final order = await OrderService.instance.createOrder(shippingAddress: shippingAddress);
+    unawaited(ProductService.instance.loadProducts(silent: true));
     await load();
     return order;
   }

@@ -32,10 +32,16 @@ class ProductService extends ChangeNotifier {
       .firstWhere((c) => c.id == id, orElse: () => ProductCategory.all)
       .name;
 
-  Future<void> loadProducts() async {
-    _loading = true;
-    _error = null;
-    notifyListeners();
+  /// Charge catégories et articles.
+  /// [silent] : rafraîchissement en arrière-plan (ex. stock après une
+  /// commande) ; le catalogue reste affiché, sans spinner, et une erreur
+  /// conserve les données déjà chargées.
+  Future<void> loadProducts({bool silent = false}) async {
+    if (!silent) {
+      _loading = true;
+      _error = null;
+      notifyListeners();
+    }
 
     try {
       final results = await Future.wait([
@@ -55,9 +61,9 @@ class ProductService extends ChangeNotifier {
       // pour chaque article qui en a une (sinon image par défaut).
       _products = await Future.wait(products.map(_withImageUrl));
     } on ApiException catch (e) {
-      _error = e.message;
+      if (!silent) _error = e.message;
     } catch (_) {
-      _error = 'Impossible de charger le catalogue.';
+      if (!silent) _error = 'Impossible de charger le catalogue.';
     } finally {
       _loading = false;
       notifyListeners();
